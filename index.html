@@ -74,16 +74,17 @@ form select option{background:#111}
 #lb h3{margin:0}#lb .n{color:var(--sub);font-size:14px;white-space:pre-wrap}
 .del{justify-self:start;border:0;background:none;color:var(--sub);font-size:12px;padding:0}
 </style></head><body><div id="bg"></div><main>
-<div class="top"><button id="plus" hidden>+ Add photo / video</button><button id="gear" hidden aria-label="Settings"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button></div>
+<div class="top"><button id="plus" hidden>+ Add photo</button><button id="gear" hidden aria-label="Settings"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button></div>
 <form id="f" hidden>
   <div class="row"><input type="text" id="title" placeholder="Title" required maxlength="80"></div>
   
-  <div class="row"><label class="pick" id="pk">Photo / Video<input id="photo" type="file" accept="image/*,video/*"></label><button class="go" id="add" type="submit" style="--c:#f2f2f2">Save</button></div>
+  <div class="row"><label class="pick" id="pk">Photo<input id="photo" type="file" accept="image/*"></label><button class="go" id="add" type="submit" style="--c:#f2f2f2">Save</button></div>
 </form>
 <div class="tagbar" id="sortrow" style="margin-bottom:8px"><button class="chip on" id="sNew" style="--c:#f2f2f2">Recent</button><button class="chip" id="sLum" style="--c:#f2f2f2">Color</button></div>
 
 <div id="status" class="msg">Loading…</div>
 <div class="grid" id="grid"></div>
+<div style="text-align:center;margin-top:28px"><a id="own" href="#" style="color:#555;font-size:12px;text-decoration:none">Owner</a></div>
 <div id="lb" hidden></div>
 <div id="sp"><div class="sh" id="sh"></div></div>
 </main>
@@ -93,8 +94,8 @@ const $=id=>document.getElementById(id);
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const nt=a=>[...new Set(a.map(x=>String(x).trim().replace(/^#/,'').toLowerCase()).filter(Boolean))];
 const IC={off:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>',on:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M16 9a4 4 0 010 6"/><path d="M18.5 6.5a8 8 0 010 11"/></svg>'};
-function view(i){const lb=$('lb');lb.textContent='';let m;if(i.vid){m=el('video');m.controls=true;m.autoplay=true;m.loop=true;m.playsInline=true}else m=el('img');m.src=MED[i.imgId];const x=el('button','mini','✕');x.style.cssText='position:fixed;top:calc(env(safe-area-inset-top,0px) + 14px);right:14px;width:38px;height:38px';const bx=el('div','lbx');bx.append(m);lb.append(bx,x);lb.hidden=false;void lb.offsetWidth;lb.classList.add('show');lb.onclick=e=>{if(i.vid&&e.target===m)return;lb.classList.remove('show');setTimeout(()=>{if(!lb.classList.contains('show')){lb.hidden=true;lb.textContent=''}},320)}}
-let MED={};let sortMode='new';const LC={},MP={};
+function view(i){const lb=$('lb');lb.textContent='';let m;if(i.vid){m=el('video');m.controls=true;m.autoplay=true;m.loop=true;m.playsInline=true}else m=el('img');m.src=mp(i.imgId);const x=el('button','mini','✕');x.style.cssText='position:fixed;top:calc(env(safe-area-inset-top,0px) + 14px);right:14px;width:38px;height:38px';const bx=el('div','lbx');bx.append(m);lb.append(bx,x);lb.hidden=false;void lb.offsetWidth;lb.classList.add('show');lb.onclick=e=>{if(i.vid&&e.target===m)return;lb.classList.remove('show');setTimeout(()=>{if(!lb.classList.contains('show')){lb.hidden=true;lb.textContent=''}},320)}}
+let sortMode='new';const LC={},MP={};
 const LUT=Array.from({length:256},(_,v)=>{v/=255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4)});
 function lab(r,g,b){const R=LUT[r],G=LUT[g],B=LUT[b];const f=t=>t>.008856?Math.cbrt(t):7.787*t+16/116;const fx=f((.4124*R+.3576*G+.1805*B)/.95047),fy=f(.2126*R+.7152*G+.0722*B),fz=f((.0193*R+.1192*G+.9505*B)/1.08883);return [116*fy-16,500*(fx-fy),200*(fy-fz)]}
 function avgL(src,w,h){const c=document.createElement('canvas');c.width=32;c.height=Math.max(1,Math.round(32*h/w));const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(src,0,0,c.width,c.height);const d=x.getImageData(0,0,c.width,c.height).data;let s=[0,0,0],n=0;for(let p=0;p<d.length;p+=4){const q=lab(d[p],d[p+1],d[p+2]);s[0]+=q[0];s[1]+=q[1];s[2]+=q[2];n++}return s.map(v=>v/n)}
@@ -104,11 +105,11 @@ function measure(i){
   return MP[i.id]=new Promise(res=>{
     const done=v=>{if(i.id in LC)return;LC[i.id]=v;res(v)};
     try{
-      if(i.vid){const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=MED[i.imgId];
+      if(i.vid){const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=mp(i.imgId);
         v.onloadeddata=()=>{v.currentTime=Math.min(.5,(v.duration||1)/2)};
         v.onseeked=()=>{try{done(avgL(v,v.videoWidth,v.videoHeight))}catch(e){done(-1)}};
         v.onerror=()=>done(-1);setTimeout(()=>done(-1),8000)}
-      else{const m=new Image();m.onload=()=>{try{done(avgL(m,m.naturalWidth,m.naturalHeight))}catch(e){done(-1)}};m.onerror=()=>done(-1);m.src=MED[i.imgId]}
+      else{const m=new Image();m.onload=()=>{try{done(avgL(m,m.naturalWidth,m.naturalHeight))}catch(e){done(-1)}};m.onerror=()=>done(-1);m.src=mp(i.imgId)}
     }catch(e){done(-1)}
   })
 }
@@ -124,8 +125,8 @@ const CTRL=[
 {s:'Buttons',k:'add',t:'Add button',o:[['top','Top bar'],['br','Bottom right'],['bc','Bottom center']]},
 {s:'Buttons',k:'sort',t:'Sort buttons',o:[['l','Left'],['c','Center'],['r','Right'],['b','Bottom']]},
 {s:'Buttons',k:'gear',t:'Settings button',o:[['top','Top bar'],['bl','Bottom left'],['br','Bottom right']]}];
-function apply(){const r=document.documentElement.style,b=document.body.dataset;r.setProperty('--dim',S.dim/100);r.setProperty('--bgblur',S.blur+'px');r.setProperty('--rad',S.radius+'px');r.setProperty('--rad2',Math.max(S.radius-2,0)+'px');r.setProperty('--glow',S.glow/100);r.setProperty('--grain',S.grain);b.add=S.add;b.sort=S.sort;b.gear=S.gear;$('bg').style.backgroundImage=S.bg?'url('+MED[S.bg]+')':'none'}
-async function save(){try{await db.collection('board').doc('settings').set(S)}catch(e){alert('Could not save settings.')}}
+function apply(){const r=document.documentElement.style,b=document.body.dataset;r.setProperty('--dim',S.dim/100);r.setProperty('--bgblur',S.blur+'px');r.setProperty('--rad',S.radius+'px');r.setProperty('--rad2',Math.max(S.radius-2,0)+'px');r.setProperty('--glow',S.glow/100);r.setProperty('--grain',S.grain);b.add=S.add;b.sort=S.sort;b.gear=S.gear;$('bg').style.backgroundImage=S.bg?'url('+mp(S.bg)+')':'none'}
+async function save(){try{await ghUpdate(d=>{d.settings=S})}catch(e){alert('Could not save settings.')}}
 function set(k,v){S[k]=v;apply();save();if(k==='cols')render()}
 function closeSP(){$('sp').classList.remove('show')}
 const pill=(t,f)=>{const b=el('button','chip',t);b.style.setProperty('--c','#f2f2f2');b.onclick=f;return b};
@@ -134,7 +135,7 @@ function buildSP(){
   const h=el('h2',null,'Board settings');h.append(pill('Done',closeSP));sh.append(h);
   sh.append(el('div','sec','Background'));
   const row=el('div','seg'),pk=el('label','pick','Choose photo'),fi=el('input');pk.style.setProperty('--c','#f2f2f2');fi.type='file';fi.accept='image/*';
-  fi.onchange=async()=>{const f=fi.files[0];if(!f||!assets)return;if(f.size>20*1048576){alert('File is over 20 MB.');return}try{const r=await assets.upload(f);set('bg',r.id)}catch(e){alert('Could not upload background.')}};
+  fi.onchange=async()=>{const f=fi.files[0];if(!f)return;if(f.size>20*1048576){alert('File is over 20 MB.');return}try{const id=await putImage(f);set('bg',id)}catch(e){alert('Could not upload background.')}};
   pk.append(fi);row.append(pk,pill('Remove',()=>set('bg',null)));sh.append(row);
   let sec='';
   CTRL.forEach(c=>{
@@ -144,8 +145,19 @@ function buildSP(){
     else{const sg=el('div','seg');c.o.forEach(([v,t])=>{const b=pill(t,()=>{set(c.k,v);sg.childNodes.forEach(x=>x.classList.toggle('on',x===b))});if(String(S[c.k])===v)b.classList.add('on');sg.append(b)});w.append(sg)}
     sh.append(w)
   });
-  const rs=pill('Reset all',()=>{S={...DEF};apply();save();buildSP();render()});rs.style.marginTop='24px';sh.append(rs);
+  const rs=pill('Reset all',()=>{S={...DEF};apply();save();buildSP();render()});rs.style.marginTop='24px';sh.append(rs);const so=pill('Sign out',logout);so.style.marginLeft='8px';so.style.marginTop='24px';sh.append(so);
 }
+const GH={o:'',r:'',t:localStorage.getItem('ghtoken')||''};
+{const m=location.hostname.match(/^(.+)\.github\.io$/);if(m){GH.o=m[1];GH.r=location.pathname.split('/')[1]||m[1]+'.github.io'}}
+const REPO='https://api.github.com/repos/'+GH.o+'/'+GH.r,LOCAL={},mp=id=>LOCAL[id]||id+'.jpg';
+const api=(p,o={})=>fetch(REPO+'/contents/'+p,{...o,cache:'no-store',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+GH.t}});
+const b64=s=>btoa(unescape(encodeURIComponent(s)));
+async function ghUpdate(fn){for(let n=0;n<3;n++){const g=await api('data.json?t='+Date.now());if(!g.ok)throw new Error('read '+g.status);const j=await g.json();const d=JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\n/g,'')))));d.items=d.items||[];fn(d);const p=await api('data.json',{method:'PUT',body:JSON.stringify({message:'update board',content:b64(JSON.stringify(d)),sha:j.sha})});if(p.ok)return d;if(p.status!==409)throw new Error('write '+p.status)}throw new Error('conflict, try again')}
+async function putImage(file){const im=await createImageBitmap(file),w=Math.min(1200,im.width),h=Math.round(im.height*w/im.width),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.82));const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6),u=new Uint8Array(await blob.arrayBuffer());let s='';for(let k=0;k<u.length;k+=8192)s+=String.fromCharCode.apply(null,u.subarray(k,k+8192));const r=await api(id+'.jpg',{method:'PUT',body:JSON.stringify({message:'add photo',content:btoa(s)})});if(!r.ok)throw new Error('upload '+r.status);LOCAL[id]=URL.createObjectURL(blob);return id}
+async function delItem(i){await ghUpdate(d=>{d.items=d.items.filter(x=>x.id!==i.id)});items=items.filter(x=>x.id!==i.id);render();if(i.imgId){try{const g=await api(i.imgId+'.jpg?t='+Date.now()),j=await g.json();await api(i.imgId+'.jpg',{method:'DELETE',body:JSON.stringify({message:'remove photo',sha:j.sha})})}catch(e){}}}
+function enter(){owner=true;$('plus').hidden=false;$('gear').hidden=false;$('own').hidden=true;buildSP();render()}
+async function login(){const t=prompt('Paste your GitHub token');if(!t)return;GH.t=t.trim();let ok=false;try{const r=await fetch(REPO,{headers:{Authorization:'Bearer '+GH.t}}),j=await r.json();ok=r.ok&&j.permissions&&j.permissions.push}catch(e){}if(ok){localStorage.setItem('ghtoken',GH.t);enter()}else{GH.t='';alert('This token does not work for this repository.')}}
+function logout(){localStorage.removeItem('ghtoken');location.reload()}
 function go(x){const g=$('grid');g.style.transition='opacity .18s,transform .18s';g.style.opacity='0';g.style.transform='scale(.97)';setTimeout(()=>{tagF=x;pop=true;render();pop=false;g.style.opacity='1';g.style.transform='none'},180)}
 const PAL=['#ff6b6b','#ffa94d','#ffd43b','#a9e34b','#69db7c','#38d9a9','#22b8cf','#4dabf7','#748ffc','#da77f2','#f783ac','#e8d5b7'];
 const col=s=>{let h=0;for(const ch of s)h=(h*37+ch.charCodeAt(0))%1009;return PAL[h%PAL.length]};
@@ -157,34 +169,31 @@ function render(){
   
   
   let list=inCat.slice().sort((a,b)=>(b.ts||0)-(a.ts||0));if(sortMode==='lum'){list=colorOrder(list);if(list.some(i=>i.imgId&&!(i.id in LC)))Promise.all(list.map(measure)).then(()=>render())}
-  const s=$('status');s.hidden=list.length>0;s.textContent=owner?'Nothing here yet. Tap “+ Add photo / video” above.':'Nothing here yet.';
+  const s=$('status');s.hidden=list.length>0;s.textContent=owner?'Nothing here yet. Tap “+ Add photo” above.':'Nothing here yet.';
   list.forEach((i,ix)=>{
     const c=el('div','card'),n=el('div','inner'),f=el('div','front'),k=el('div','back');
-    if(i.imgId){let im;if(i.vid){im=el('video');im.muted=true;im.loop=true;im.autoplay=true;im.playsInline=true;im.preload='metadata';im.onloadedmetadata=()=>fit(k)}else{im=el('img');im.loading='lazy';im.alt=i.title||'';im.onload=()=>fit(k)}im.src=MED[i.imgId];f.append(im);k.append(el('div','bt',i.title||''));const ex=el('button','mini','⤢');ex.setAttribute('aria-label','Expand');ex.onclick=e=>{e.stopPropagation();view(i)};f.append(ex);if(i.vid){const sn=el('button','mini snd');sn.innerHTML=IC.off;sn.onclick=e=>{e.stopPropagation();im.muted=!im.muted;sn.innerHTML=im.muted?IC.off:IC.on;if(!im.muted)im.play().catch(()=>{})};f.append(sn)}}else f.append(el('div','nophoto',i.title||''));
+    if(i.imgId){let im;if(i.vid){im=el('video');im.muted=true;im.loop=true;im.autoplay=true;im.playsInline=true;im.preload='metadata';im.onloadedmetadata=()=>fit(k)}else{im=el('img');im.loading='lazy';im.alt=i.title||'';im.onload=()=>fit(k)}im.src=mp(i.imgId);f.append(im);k.append(el('div','bt',i.title||''));const ex=el('button','mini','⤢');ex.setAttribute('aria-label','Expand');ex.onclick=e=>{e.stopPropagation();view(i)};f.append(ex);if(i.vid){const sn=el('button','mini snd');sn.innerHTML=IC.off;sn.onclick=e=>{e.stopPropagation();im.muted=!im.muted;sn.innerHTML=im.muted?IC.off:IC.on;if(!im.muted)im.play().catch(()=>{})};f.append(sn)}}else f.append(el('div','nophoto',i.title||''));
     
     
     const bar=el('div','bar');
     
-    if(owner&&db){const d=el('button','del','Delete');let a=false;d.onclick=async e=>{e.stopPropagation();if(!a){a=true;d.textContent='Delete? Tap again to confirm';return}try{await db.collection('items').doc(i.id).delete()}catch(x){alert('Could not delete.')}};bar.append(d)}k.append(bar);
+    if(owner){const d=el('button','del','Delete');let a=false;d.onclick=async e=>{e.stopPropagation();if(!a){a=true;d.textContent='Delete? Tap again to confirm';return}try{await delItem(i)}catch(x){alert('Could not delete.')}};bar.append(d)}k.append(bar);
     n.append(f,k);c.append(n);c.onclick=()=>c.classList.toggle('flip');if(pop){c.style.animation='pop .55s cubic-bezier(.2,.8,.2,1) both';c.style.animationDelay=Math.min(ix*45,600)+'ms'}cols[ix%nc].append(c);requestAnimationFrame(()=>fit(k))
   })
 }
 $('plus').onclick=()=>{$('f').hidden=!$('f').hidden};
-$('photo').onchange=()=>{const f=$('photo').files[0];$('pk').firstChild.textContent=f?'Selected ✓':'Photo / Video'};
-$('f').onsubmit=async e=>{
-  e.preventDefault();const btn=$('add');btn.disabled=true;btn.textContent='…';
-  try{
-    let imgId=null;const file=$('photo').files[0];
-    if(file&&assets){if(file.size>20*1024*1024){alert('File is over 20 MB.');btn.disabled=false;btn.textContent='Save';return}const r=await assets.upload(file,file.type?undefined:{type:/\.mp4$/i.test(file.name)?'video/mp4':/\.webm$/i.test(file.name)?'video/webm':/\.png$/i.test(file.name)?'image/png':'image/jpeg'});imgId=r.id}
-    const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-    
-    await db.collection('items').doc(id).set({title:$('title').value.trim(),note:'',imgId,vid:!!(file&&file.type.startsWith('video')),ts:Date.now()});
-    $('f').reset();$('pk').firstChild.textContent='Photo / Video';$('f').hidden=true;
-  }catch(err){alert('Could not save: '+((err&&(err.code||err.message))||'unknown error'))}
-  btn.disabled=false;btn.textContent='Save';
-};
+$('photo').onchange=()=>{const f=$('photo').files[0];$('pk').firstChild.textContent=f?'Selected ✓':'Photo'};
+$('f').onsubmit=async e=>{e.preventDefault();const btn=$('add');btn.disabled=true;btn.textContent='…';
+  try{const file=$('photo').files[0];let imgId=null;if(file)imgId=await putImage(file);
+    const it={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:$('title').value.trim(),note:'',imgId,vid:false,ts:Date.now(),tags:[]};
+    await ghUpdate(d=>{d.items.push(it)});items.push(it);$('f').reset();$('pk').firstChild.textContent='Photo';$('f').hidden=true;render()}
+  catch(err){alert('Could not save: '+err.message)}
+  btn.disabled=false;btn.textContent='Save'};
 paint($('pk'),'Photo');
-MED={"007557fd1df5b6c37fb4e6214d898eb0": "007557fd1df5b6c37fb4e6214d898eb0.jpg", "092333eda8fbc8af393c01fb6f87c1a7": "092333eda8fbc8af393c01fb6f87c1a7.jpg", "0b763638017a39605ecc69ca971354c0": "0b763638017a39605ecc69ca971354c0.jpg", "0c793f3a88fd63989922e22d0d376fd2": "0c793f3a88fd63989922e22d0d376fd2.jpg", "0c7cb70ebdfecf5f3769e1131b76917b": "0c7cb70ebdfecf5f3769e1131b76917b.jpg", "211c867abff11201f01ceb4e4a4477af": "211c867abff11201f01ceb4e4a4477af.jpg", "67b0d72a73683a4a86ed5a7525c0bdfc": "67b0d72a73683a4a86ed5a7525c0bdfc.jpg", "688155360beaee6e3d5474c3211cbfb0": "688155360beaee6e3d5474c3211cbfb0.jpg", "76730462e3de1bbdc6f2da3a1df82bc0": "76730462e3de1bbdc6f2da3a1df82bc0.jpg", "8126203ad88ff4c6f3b8040a290b81dd": "8126203ad88ff4c6f3b8040a290b81dd.jpg", "8807d8e4bfa1b9370635befa27767e59": "8807d8e4bfa1b9370635befa27767e59.jpg", "8f05b0c836b4d59978e2ba8833dba2f9": "8f05b0c836b4d59978e2ba8833dba2f9.jpg", "a4b0e9d91d93af4ce5160f7fe2b10188": "a4b0e9d91d93af4ce5160f7fe2b10188.jpg", "a6be5a66e38cf88e9ebdc0ccba9f6a7b": "a6be5a66e38cf88e9ebdc0ccba9f6a7b.jpg", "b1cdfbe081ebeec2833037036935802c": "b1cdfbe081ebeec2833037036935802c.jpg", "b401a6ab4352f3159e5515b618be14dd": "b401a6ab4352f3159e5515b618be14dd.jpg", "c3eef08dbaf09a6afdef488291052342": "c3eef08dbaf09a6afdef488291052342.jpg", "d8dba427e05d8274af9116a9b778cad4": "d8dba427e05d8274af9116a9b778cad4.jpg", "da36dea33d77381d36ca79e45ef5fd58": "da36dea33d77381d36ca79e45ef5fd58.jpg", "de917ada49b4e391357ef2b73287decc": "de917ada49b4e391357ef2b73287decc.jpg", "def7db2724daad368fdd7adaa69211a5": "def7db2724daad368fdd7adaa69211a5.jpg", "f8962bde14b5c1a035d4065aa2f90ada": "f8962bde14b5c1a035d4065aa2f90ada.jpg", "fd6c6a3a8b0767254ea4c26add1a2c10": "fd6c6a3a8b0767254ea4c26add1a2c10.jpg"};
-const STATIC=[{"cat": "음악", "imgId": "0c793f3a88fd63989922e22d0d376fd2", "note": "", "tags": [], "title": "Dark Thoughts", "ts": 1795872353125, "id": "mx0g146chy61"}, {"cat": "기타", "imgId": "da36dea33d77381d36ca79e45ef5fd58", "note": "", "tags": [], "title": "yosemite", "ts": 1795872574173, "id": "mx0g5uqln2e1"}, {"imgId": "8807d8e4bfa1b9370635befa27767e59", "note": "", "tags": [], "title": "One of wun", "ts": 1795929517702, "vid": false, "id": "mx1e2cn9lqv3"}, {"imgId": "0b763638017a39605ecc69ca971354c0", "note": "", "tags": [], "title": "Wunna", "ts": 1795929766650, "vid": false, "id": "mx1e7oqhrdc4"}, {"imgId": "c3eef08dbaf09a6afdef488291052342", "note": "", "tags": [], "title": "Lil tecca", "ts": 1795929831634, "vid": false, "id": "mx1e92vlq0jd"}, {"imgId": "211c867abff11201f01ceb4e4a4477af", "note": "", "title": "in n out", "ts": 1795951340039, "vid": false, "id": "mx1r22vayx8u", "tags": []}, {"imgId": "f8962bde14b5c1a035d4065aa2f90ada", "note": "", "title": "buddah", "ts": 1795951359902, "vid": false, "id": "mx1r2i721e6f", "tags": []}, {"imgId": "0c7cb70ebdfecf5f3769e1131b76917b", "note": "", "title": "GT3 rs", "ts": 1795951380478, "vid": false, "id": "mx1r2y2ly6q2", "tags": []}, {"imgId": "007557fd1df5b6c37fb4e6214d898eb0", "note": "", "title": "man", "ts": 1795951399465, "vid": false, "id": "mx1r3cq12tei", "tags": []}, {"imgId": "b1cdfbe081ebeec2833037036935802c", "note": "", "title": "boarding cola bear", "ts": 1795951416570, "vid": false, "id": "mx1r3px6e2v0", "tags": []}, {"imgId": "688155360beaee6e3d5474c3211cbfb0", "note": "", "title": "central cee", "ts": 1795951427347, "vid": false, "id": "mx1r3y8irr4s", "tags": []}, {"imgId": "8126203ad88ff4c6f3b8040a290b81dd", "note": "", "title": "San Fransisco", "ts": 1795951449136, "vid": false, "id": "mx1r4f1svm54", "tags": []}, {"imgId": "a6be5a66e38cf88e9ebdc0ccba9f6a7b", "note": "", "title": "G", "ts": 1795951457937, "vid": false, "id": "mx1r4lu9xgy9", "tags": []}, {"imgId": "def7db2724daad368fdd7adaa69211a5", "note": "", "title": "coffe", "ts": 1795951466180, "vid": false, "id": "mx1r4s78tzgh", "tags": []}, {"imgId": "b401a6ab4352f3159e5515b618be14dd", "note": "", "title": "MJ", "ts": 1795951540538, "vid": false, "id": "mx1r6dkpjvqn", "tags": []}, {"imgId": "de917ada49b4e391357ef2b73287decc", "note": "", "title": "lil tecca", "ts": 1795951548971, "vid": false, "id": "mx1r6k2zre6y", "tags": []}, {"imgId": "a4b0e9d91d93af4ce5160f7fe2b10188", "note": "", "title": "snoop dogg with 2pac", "ts": 1795951563261, "vid": false, "id": "mx1r6v3xo0jv", "tags": []}, {"imgId": "76730462e3de1bbdc6f2da3a1df82bc0", "note": "", "title": "LEGO", "ts": 1795951573885, "vid": false, "id": "mx1r73b1jywr", "tags": []}, {"imgId": "d8dba427e05d8274af9116a9b778cad4", "note": "", "title": "Fukumean", "ts": 1795952869466, "vid": false, "id": "mx1ryuzd7wja", "tags": []}, {"imgId": "092333eda8fbc8af393c01fb6f87c1a7", "note": "", "title": "Mainz", "ts": 1795952895250, "vid": false, "id": "mx1rzevm2nbp", "tags": []}, {"imgId": "fd6c6a3a8b0767254ea4c26add1a2c10", "note": "", "title": "Central cee", "ts": 1795952946113, "vid": false, "id": "mx1s0i4gqtpm", "tags": []}, {"imgId": "67b0d72a73683a4a86ed5a7525c0bdfc", "note": "", "title": "Jeffry", "ts": 1795952959569, "vid": false, "id": "mx1s0si9h5sf", "tags": []}, {"imgId": "8f05b0c836b4d59978e2ba8833dba2f9", "note": "", "title": "Drip or drown 2", "ts": 1795952990648, "vid": false, "id": "mx1s1ghklvoy", "tags": []}],SET={"add": "br", "bg": null, "blur": 0, "cols": "0", "dim": 50, "gear": "br", "glow": 80, "grain": "0", "radius": 28, "sort": "r"};
-S={...DEF,...SET};apply();items=STATIC;render();pop=false;
+(async()=>{
+  try{const r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});const d=await r.json();items=d.items||[];S={...DEF,...(d.settings||{})}}catch(e){}
+  apply();render();pop=false;
+  $('own').onclick=e=>{e.preventDefault();login()};
+  if(GH.t&&GH.o){try{const r=await fetch(REPO,{headers:{Authorization:'Bearer '+GH.t}});const j=await r.json();if(r.ok&&j.permissions&&j.permissions.push)enter();else localStorage.removeItem('ghtoken')}catch(e){}}
+})();
 </script></body></html>
