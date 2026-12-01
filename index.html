@@ -194,6 +194,8 @@ paint($('pk'),'Photo');
   try{const r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});const d=await r.json();items=d.items||[];S={...DEF,...(d.settings||{})}}catch(e){}
   apply();render();pop=false;
   $('own').onclick=e=>{e.preventDefault();login()};
+  $('gear').onclick=()=>{buildSP();$('sp').classList.add('show')};
+  $('sp').onclick=e=>{if(e.target===$('sp'))closeSP()};
   if(GH.t&&GH.o){try{const r=await fetch(REPO,{headers:{Authorization:'Bearer '+GH.t}});const j=await r.json();if(r.ok&&j.permissions&&j.permissions.push)enter();else localStorage.removeItem('ghtoken')}catch(e){}}
 })();
 </script></body></html>
