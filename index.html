@@ -100,7 +100,16 @@ function view(i){const lb=$('lb');lb.textContent='';let m;if(i.vid){m=el('video'
 let sortMode='new';const LC={},MP={};
 const LUT=Array.from({length:256},(_,v)=>{v/=255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4)});
 function lab(r,g,b){const R=LUT[r],G=LUT[g],B=LUT[b];const f=t=>t>.008856?Math.cbrt(t):7.787*t+16/116;const fx=f((.4124*R+.3576*G+.1805*B)/.95047),fy=f(.2126*R+.7152*G+.0722*B),fz=f((.0193*R+.1192*G+.9505*B)/1.08883);return [116*fy-16,500*(fx-fy),200*(fy-fz)]}
-function avgL(src,w,h){const c=document.createElement('canvas');c.width=32;c.height=Math.max(1,Math.round(32*h/w));const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(src,0,0,c.width,c.height);const d=x.getImageData(0,0,c.width,c.height).data;let s=[0,0,0],n=0;for(let p=0;p<d.length;p+=4){const q=lab(d[p],d[p+1],d[p+2]);s[0]+=q[0];s[1]+=q[1];s[2]+=q[2];n++}return s.map(v=>v/n)}
+function avgL(src,w,h){
+  const c=document.createElement('canvas');c.width=48;c.height=Math.max(1,Math.round(48*h/w));
+  const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(src,0,0,c.width,c.height);
+  const d=x.getImageData(0,0,c.width,c.height).data,H=new Array(36).fill(0);let n=0,sl=0,col=0;
+  for(let p=0;p<d.length;p+=4){const q=lab(d[p],d[p+1],d[p+2]),C=Math.hypot(q[1],q[2]);n++;sl+=q[0];
+    if(q[0]>12&&q[0]<96&&C>=10){col++;H[Math.floor(((Math.atan2(q[2],q[1])*180/Math.PI+360)%360)/10)%36]+=C}}
+  let bi=0,bv=-1;for(let k=0;k<36;k++){const v=H[k]+H[(k+35)%36]*.5+H[(k+1)%36]*.5;if(v>bv){bv=v;bi=k}}
+  let sx=0,sy=0;for(let o=-2;o<=2;o++){const k=(bi+o+36)%36,a=(k*10+5)*Math.PI/180;sx+=H[k]*Math.cos(a);sy+=H[k]*Math.sin(a)}
+  return {L:sl/n,hue:(Math.atan2(sy,sx)*180/Math.PI+360)%360,frac:col/n}
+}
 function measure(i){
   if(!i.imgId)return Promise.resolve(-1);
   if(MP[i.id])return MP[i.id];
@@ -115,8 +124,20 @@ function measure(i){
     }catch(e){done(-1)}
   })
 }
-const vec=i=>{const v=LC[i.id];return Array.isArray(v)?v:null};
-function colorOrder(list){const a=list.filter(i=>vec(i)),z=list.filter(i=>!vec(i));if(!a.length)return list;const d=(p,q)=>{const u=vec(p),w=vec(q);return (u[0]-w[0])**2+(u[1]-w[1])**2+(u[2]-w[2])**2};let cur=a.reduce((m,i)=>vec(i)[0]<vec(m)[0]?i:m);const out=[cur];a.splice(a.indexOf(cur),1);while(a.length){let bi=0,bd=Infinity;a.forEach((i,k)=>{const x=d(cur,i);if(x<bd){bd=x;bi=k}});cur=a.splice(bi,1)[0];out.push(cur)}return out.concat(z)}
+const vec=i=>{const v=LC[i.id];return v&&typeof v==='object'?v:null};
+function colorOrder(list){
+  const a=list.filter(i=>vec(i)),z=list.filter(i=>!vec(i));if(!a.length)return list;
+  const L=i=>vec(i).L,neu=i=>vec(i).frac<.3,by=(p,q)=>L(p)-L(q);
+  const out=a.filter(i=>neu(i)&&L(i)<50).sort(by),light=a.filter(i=>neu(i)&&L(i)>=50).sort(by),ch=a.filter(i=>!neu(i));
+  if(ch.length){
+    const hs=ch.map(i=>vec(i).hue).sort((p,q)=>p-q);let gi=0,gm=-1;
+    hs.forEach((h,k)=>{const g=((hs[(k+1)%hs.length]-h)+360)%360||360;if(g>gm){gm=g;gi=(k+1)%hs.length}});
+    const st=hs[gi],rot=i=>(vec(i).hue-st+360)%360;ch.sort((p,q)=>rot(p)-rot(q));
+    const cl=[];let cur=[ch[0]];for(let k=1;k<ch.length;k++){if(rot(ch[k])-rot(ch[k-1])>30){cl.push(cur);cur=[]}cur.push(ch[k])}cl.push(cur);
+    cl.forEach((g,k)=>{g.sort(by);if(k%2)g.reverse();out.push(...g)})
+  }
+  return out.concat(light,z)
+}
 async function setSort(m){sortMode=m;$('sNew').classList.toggle('on',m==='new');$('sLum').classList.toggle('on',m==='lum');if(m==='lum')await Promise.all(items.map(measure));go(tagF)}
 $('sNew').onclick=()=>setSort('new');$('sLum').onclick=()=>setSort('lum');
 const DEF={dim:45,blur:0,radius:28,glow:100,cols:'0',grain:'1',add:'top',sort:'l',gear:'top',bg:null};let S={...DEF};
