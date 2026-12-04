@@ -87,6 +87,7 @@ form select option{background:#111}
 <div id="status" class="msg">Loading…</div>
 <div class="grid" id="grid"></div>
 <div style="text-align:center;margin-top:28px"><a id="own" href="#" style="color:#555;font-size:12px;text-decoration:none">Owner</a></div>
+<div id="vis" hidden style="text-align:center;margin-top:10px;color:#666;font:11px 'DM Mono',monospace"></div>
 <div id="lb" hidden></div>
 <div id="sp"><div class="sh" id="sh"></div></div>
 </main>
@@ -178,7 +179,13 @@ const b64=s=>btoa(unescape(encodeURIComponent(s)));
 async function ghUpdate(fn){for(let n=0;n<3;n++){const g=await api('data.json?t='+Date.now());if(!g.ok)throw new Error('read '+g.status);const j=await g.json();const d=JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\n/g,'')))));d.items=d.items||[];fn(d);const p=await api('data.json',{method:'PUT',body:JSON.stringify({message:'update board',content:b64(JSON.stringify(d)),sha:j.sha})});if(p.ok)return d;if(p.status!==409)throw new Error('write '+p.status)}throw new Error('conflict, try again')}
 async function putImage(file){const im=await createImageBitmap(file),w=Math.min(1200,im.width),h=Math.round(im.height*w/im.width),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.82));const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6),u=new Uint8Array(await blob.arrayBuffer());let s='';for(let k=0;k<u.length;k+=8192)s+=String.fromCharCode.apply(null,u.subarray(k,k+8192));const r=await api(id+'.jpg',{method:'PUT',body:JSON.stringify({message:'add photo',content:btoa(s)})});if(!r.ok)throw new Error('upload '+r.status);LOCAL[id]=URL.createObjectURL(blob);return id}
 async function delItem(i){await ghUpdate(d=>{d.items=d.items.filter(x=>x.id!==i.id)});items=items.filter(x=>x.id!==i.id);render();if(i.imgId){try{const g=await api(i.imgId+'.jpg?t='+Date.now()),j=await g.json();await api(i.imgId+'.jpg',{method:'DELETE',body:JSON.stringify({message:'remove photo',sha:j.sha})})}catch(e){}}}
-function enter(){owner=true;$('plus').hidden=false;$('gear').hidden=false;$('own').hidden=true;buildSP();render()}
+function enter(){showVisits();owner=true;$('plus').hidden=false;$('gear').hidden=false;$('own').hidden=true;buildSP();render()}
+const VBASE='https://countapi.mileshilliard.com/api/v1',VK=d=>'oowizboard_'+d,kday=(t=Date.now())=>new Date(t).toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'});
+async function showVisits(){const el=$('vis');el.hidden=false;el.textContent='Visitors …';
+  const g=async k=>{try{const r=await fetch(VBASE+'/get/'+VK(k));if(!r.ok)return 0;const j=await r.json();return +j.value||0}catch(e){return null}};
+  const v=await Promise.all([0,1,2,3,4,5,6].map(n=>g(kday(Date.now()-n*864e5))));
+  if(v.every(x=>x===null)){el.textContent='Visitors unavailable';return}
+  const n=x=>x==null?'–':x;el.textContent='Visitors · today '+n(v[0])+' · yesterday '+n(v[1])+' · 7 days '+n(v.reduce((a,b)=>a+(b||0),0))}
 async function login(){const t=prompt('Paste your GitHub token');if(!t)return;GH.t=t.trim();let ok=false;try{const r=await fetch(REPO,{headers:{Authorization:'Bearer '+GH.t}}),j=await r.json();ok=r.ok&&j.permissions&&j.permissions.push}catch(e){}if(ok){localStorage.setItem('ghtoken',GH.t);enter()}else{GH.t='';alert('This token does not work for this repository.')}}
 function logout(){localStorage.removeItem('ghtoken');location.reload()}
 function go(x){const g=$('grid');g.style.transition='opacity .18s,transform .18s';g.style.opacity='0';g.style.transform='scale(.97)';setTimeout(()=>{tagF=x;pop=true;render();pop=false;g.style.opacity='1';g.style.transform='none'},180)}
@@ -217,6 +224,7 @@ paint($('pk'),'Photo');
   try{const r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});const d=await r.json();items=d.items||[];S={...DEF,...(d.settings||{})}}catch(e){}
   apply();render();pop=false;
   $('own').onclick=e=>{e.preventDefault();login()};
+  if(!GH.t){const k=kday();if(localStorage.getItem('vday')!==k){localStorage.setItem('vday',k);fetch(VBASE+'/hit/'+VK(k),{mode:'no-cors'}).catch(()=>{})}}
   $('gear').onclick=()=>{buildSP();$('sp').classList.add('show')};
   $('sp').onclick=e=>{if(e.target===$('sp'))closeSP()};
   if(GH.t&&GH.o){try{const r=await fetch(REPO,{headers:{Authorization:'Bearer '+GH.t}});const j=await r.json();if(r.ok&&j.permissions&&j.permissions.push)enter();else localStorage.removeItem('ghtoken')}catch(e){}}
