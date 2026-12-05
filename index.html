@@ -62,9 +62,10 @@ form select option{background:#111}
 .inner{position:relative;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.4,.2,.2,1);border:1px solid rgba(255,255,255,calc(.4*var(--glow,1)));border-radius:var(--rad,28px);background:#0b0b0b;box-shadow:0 0 4px rgba(255,255,255,calc(.35*var(--glow,1))),0 0 18px rgba(255,255,255,calc(.22*var(--glow,1))),0 0 44px rgba(255,255,255,calc(.12*var(--glow,1)))}
 .card.flip .inner{transform:rotateY(180deg)}
 .front,.back{backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:var(--rad2,26px);overflow:hidden}
-.back{position:absolute;inset:0;transform:rotateY(180deg);background:#0b0b0b;display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:8px;padding:16px;text-align:center;overflow:hidden}
+.back{position:absolute;inset:0;transform:rotateY(180deg);background:#0b0b0b;display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:8px;padding:12px;text-align:center;overflow:hidden}
 .back .tags{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-start}.back .chip{font-size:var(--fs,14px);padding:2px 9px}
-.bt{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:14px;overflow:hidden;overflow-wrap:anywhere;font:600 calc(var(--fs,15px)*2)/1.15 "Grenze Gotisch","Noto Serif KR",serif}.back .n{color:var(--sub);font-size:12px}.bar{margin-top:auto;display:flex;justify-content:center}.ti{width:100%;font:inherit;font-size:13px;color:var(--ink);background:none;border:0;border-bottom:1px solid var(--line);outline:0;padding:4px 0}
+.bt{flex:1;min-height:0;display:flex;padding:8px;overflow:hidden;text-align:center;word-break:keep-all;overflow-wrap:break-word;hyphens:none;overscroll-behavior:contain;scrollbar-width:thin;font:600 calc(var(--fs,15px)*2)/1.2 "Grenze Gotisch","Noto Serif KR",serif}
+.bt>span{margin:auto;min-width:0;max-width:100%}.back .n{color:var(--sub);font-size:12px}.bar{margin-top:auto;display:flex;justify-content:center}.ti{width:100%;font:inherit;font-size:13px;color:var(--ink);background:none;border:0;border-bottom:1px solid var(--line);outline:0;padding:4px 0}
 .nophoto{padding:40px 18px;text-align:center;font-weight:600}
 .msg{color:var(--sub);text-align:center;padding:28px 0;font-size:14px}
 #lb{position:fixed;inset:0;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;padding:20px;z-index:9;overflow:auto}
@@ -192,7 +193,7 @@ function go(x){const g=$('grid');g.style.transition='opacity .18s,transform .18s
 const PAL=['#ff6b6b','#ffa94d','#ffd43b','#a9e34b','#69db7c','#38d9a9','#22b8cf','#4dabf7','#748ffc','#da77f2','#f783ac','#e8d5b7'];
 const col=s=>{let h=0;for(const ch of s)h=(h*37+ch.charCodeAt(0))%1009;return PAL[h%PAL.length]};
 const paint=(e,s)=>{e.style.setProperty('--c',col(s));return e};
-function fit(k){const t=k.querySelector('.bt');if(!t)return;let s=15;t.style.setProperty('--fs',s+'px');while(s>8&&(t.scrollHeight>t.clientHeight+1||t.scrollWidth>t.clientWidth+1)){s--;t.style.setProperty('--fs',s+'px')}}
+function fit(k){const t=k.querySelector('.bt');if(!t)return;t.style.overflowY='hidden';const ok=()=>t.scrollHeight<=t.clientHeight+1&&t.scrollWidth<=t.clientWidth+1;let s=15;t.style.setProperty('--fs',s+'px');while(s>9&&!ok()){s--;t.style.setProperty('--fs',s+'px')}if(t.scrollHeight>t.clientHeight+1)t.style.overflowY='auto'}
 function render(){
   const g=$('grid');g.textContent='';const nc=+S.cols||Math.max(2,Math.floor((g.clientWidth+18)/178));const cols=[...Array(nc)].map(()=>{const c=el('div','col');g.append(c);return c});
   const inCat=items;
@@ -202,7 +203,7 @@ function render(){
   const s=$('status');s.hidden=list.length>0;s.textContent=owner?'Nothing here yet. Tap “+ Add photo” above.':'Nothing here yet.';
   list.forEach((i,ix)=>{
     const c=el('div','card'),n=el('div','inner'),f=el('div','front'),k=el('div','back');
-    if(i.imgId){let im;if(i.vid){im=el('video');im.muted=true;im.loop=true;im.autoplay=true;im.playsInline=true;im.preload='metadata';im.onloadedmetadata=()=>fit(k)}else{im=el('img');im.loading='lazy';im.alt=i.title||'';im.onload=()=>fit(k)}im.src=mp(i.imgId);f.append(im);k.append(el('div','bt',i.title||''));const ex=el('button','mini','⤢');ex.setAttribute('aria-label','Expand');ex.onclick=e=>{e.stopPropagation();view(i)};f.append(ex);if(i.vid){const sn=el('button','mini snd');sn.innerHTML=IC.off;sn.onclick=e=>{e.stopPropagation();im.muted=!im.muted;sn.innerHTML=im.muted?IC.off:IC.on;if(!im.muted)im.play().catch(()=>{})};f.append(sn)}}else f.append(el('div','nophoto',i.title||''));
+    if(i.imgId){let im;if(i.vid){im=el('video');im.muted=true;im.loop=true;im.autoplay=true;im.playsInline=true;im.preload='metadata';im.onloadedmetadata=()=>fit(k)}else{im=el('img');im.loading='lazy';im.alt=i.title||'';im.onload=()=>fit(k)}im.src=mp(i.imgId);f.append(im);const bt=el('div','bt');bt.append(el('span',null,i.title||''));k.append(bt);const ex=el('button','mini','⤢');ex.setAttribute('aria-label','Expand');ex.onclick=e=>{e.stopPropagation();view(i)};f.append(ex);if(i.vid){const sn=el('button','mini snd');sn.innerHTML=IC.off;sn.onclick=e=>{e.stopPropagation();im.muted=!im.muted;sn.innerHTML=im.muted?IC.off:IC.on;if(!im.muted)im.play().catch(()=>{})};f.append(sn)}}else f.append(el('div','nophoto',i.title||''));
     
     
     const bar=el('div','bar');
@@ -227,6 +228,7 @@ paint($('pk'),'Photo');
   if(!GH.t){const k=kday();if(localStorage.getItem('vday')!==k){localStorage.setItem('vday',k);fetch(VBASE+'/hit/'+VK(k),{mode:'no-cors'}).catch(()=>{})}}
   $('gear').onclick=()=>{buildSP();$('sp').classList.add('show')};
   $('sp').onclick=e=>{if(e.target===$('sp'))closeSP()};
+  let rz;const refit=()=>document.querySelectorAll('.card .back').forEach(fit);addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(refit,150)});if(document.fonts)document.fonts.ready.then(refit);
   if(GH.t&&GH.o){try{const r=await fetch(REPO,{headers:{Authorization:'Bearer '+GH.t}});const j=await r.json();if(r.ok&&j.permissions&&j.permissions.push)enter();else localStorage.removeItem('ghtoken')}catch(e){}}
 })();
 </script></body></html>
