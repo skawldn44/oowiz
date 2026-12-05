@@ -64,7 +64,7 @@ form select option{background:#111}
 .front,.back{backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:var(--rad2,26px);overflow:hidden}
 .back{position:absolute;inset:0;transform:rotateY(180deg);background:#0b0b0b;display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:8px;padding:12px;text-align:center;overflow:hidden}
 .back .tags{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-start}.back .chip{font-size:var(--fs,14px);padding:2px 9px}
-.bt{flex:1;min-height:0;display:flex;padding:8px;overflow:hidden;text-align:center;word-break:keep-all;overflow-wrap:break-word;hyphens:none;overscroll-behavior:contain;scrollbar-width:thin;font:600 calc(var(--fs,15px)*2)/1.2 "Grenze Gotisch","Noto Serif KR",serif}
+.bt{flex:1;min-height:0;display:flex;padding:8px;overflow:hidden;text-align:center;word-break:keep-all;overflow-wrap:normal;hyphens:none;overscroll-behavior:contain;scrollbar-width:thin;font:600 calc(var(--fs,15px)*2)/1.2 "Grenze Gotisch","Noto Serif KR",serif}
 .bt>span{margin:auto;min-width:0;max-width:100%}.back .n{color:var(--sub);font-size:12px}.bar{margin-top:auto;display:flex;justify-content:center}.ti{width:100%;font:inherit;font-size:13px;color:var(--ink);background:none;border:0;border-bottom:1px solid var(--line);outline:0;padding:4px 0}
 .nophoto{padding:40px 18px;text-align:center;font-weight:600}
 .msg{color:var(--sub);text-align:center;padding:28px 0;font-size:14px}
@@ -193,7 +193,7 @@ function go(x){const g=$('grid');g.style.transition='opacity .18s,transform .18s
 const PAL=['#ff6b6b','#ffa94d','#ffd43b','#a9e34b','#69db7c','#38d9a9','#22b8cf','#4dabf7','#748ffc','#da77f2','#f783ac','#e8d5b7'];
 const col=s=>{let h=0;for(const ch of s)h=(h*37+ch.charCodeAt(0))%1009;return PAL[h%PAL.length]};
 const paint=(e,s)=>{e.style.setProperty('--c',col(s));return e};
-function fit(k){const t=k.querySelector('.bt');if(!t)return;t.style.overflowY='hidden';const ok=()=>t.scrollHeight<=t.clientHeight+1&&t.scrollWidth<=t.clientWidth+1;let s=15;t.style.setProperty('--fs',s+'px');while(s>9&&!ok()){s--;t.style.setProperty('--fs',s+'px')}if(t.scrollHeight>t.clientHeight+1)t.style.overflowY='auto'}
+function fit(k){const t=k.querySelector('.bt');if(!t)return;t.style.overflowY='hidden';const ok=()=>t.scrollHeight<=t.clientHeight+1&&t.scrollWidth<=t.clientWidth+1;let s=15;t.style.setProperty('--fs',s+'px');while(s>3&&!ok()){s-=.5;t.style.setProperty('--fs',s+'px')}}
 function render(){
   const g=$('grid');g.textContent='';const nc=+S.cols||Math.max(2,Math.floor((g.clientWidth+18)/178));const cols=[...Array(nc)].map(()=>{const c=el('div','col');g.append(c);return c});
   const inCat=items;
